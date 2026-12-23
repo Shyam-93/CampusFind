@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Hostel and Vehicle Keys">
+  <rect width="320" height="180" fill="#fefce8"/>
+  <circle cx="116" cy="90" r="28" fill="none" stroke="#b45309" stroke-width="8"/>
+  <circle cx="116" cy="90" r="10" fill="#fefce8" stroke="#d97706" stroke-width="3"/>
+  <rect x="142" y="84" width="84" height="12" rx="5" fill="#b45309"/>
+  <rect x="182" y="96" width="12" height="18" rx="2" fill="#b45309"/>
+  <rect x="204" y="96" width="12" height="24" rx="2" fill="#b45309"/>
+</svg>

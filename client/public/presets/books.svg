@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Lab Manuals and Observation Books">
+  <rect width="320" height="180" fill="#fdf2f8"/>
+  <rect x="96" y="30" width="128" height="120" rx="8" fill="#9d174d"/>
+  <rect x="110" y="30" width="114" height="120" rx="6" fill="#db2777"/>
+  <rect x="128" y="52" width="76" height="32" rx="4" fill="#fdf2f8"/>
+  <rect x="136" y="61" width="60" height="6" rx="3" fill="#9d174d"/>
+  <rect x="136" y="72" width="44" height="5" rx="2.5" fill="#f472b6"/>
+  <line x1="112" y1="30" x2="112" y2="150" stroke="#831843" stroke-width="4"/>
+</svg>

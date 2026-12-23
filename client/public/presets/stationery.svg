@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Stationery and Drawing Drafters">
+  <rect width="320" height="180" fill="#f5f3ff"/>
+  <polygon points="88,136 88,44 216,136" fill="none" stroke="#6d28d9" stroke-width="7" stroke-linejoin="round"/>
+  <polygon points="108,120 108,76 168,120" fill="#ede9fe" stroke="#8b5cf6" stroke-width="3"/>
+  <g transform="rotate(-32 214 84)">
+    <rect x="164" y="76" width="96" height="14" rx="4" fill="#f59e0b"/>
+    <polygon points="260,76 276,83 260,90" fill="#fde68a"/>
+    <polygon points="270,80.5 276,83 270,85.5" fill="#1f2937"/>
+  </g>
+</svg>

@@ -1,0 +1,354 @@
+================================================================================
+CAMPUSFIND - COMPLETE ER DIAGRAM SPECIFICATION
+================================================================================
+Derived directly from:
+  - database.py         (SQLite schema, CRUD, validation, seed data)
+  - server.py           (REST API endpoints)
+  - static/js/api.js    (API client & localStorage fallback)
+  - static/js/mockData.js (Static lookup data & initial client seed)
+  - static/js/app.js    (Frontend logic, role guards, form validation)
+  - static/index.html   (UI views, forms, modals)
+
+
+================================================================================
+1. ENTITIES (PERSISTED TABLES IN campus_find.db)
+================================================================================
+
+--------------------------------------------------------------------------------
+1.1 ENTITY: USER
+--------------------------------------------------------------------------------
+Entity Type : Strong Entity (independent natural primary key: email)
+EER Note    : In SQLite (table `users`), STUDENT, STAFF, SECURITY, and ADMIN are
+              not separate tables; they are modeled as a single USER entity
+              discriminated by the `role` column. In an Extended ER (EER)
+              diagram, draw USER as a superclass with disjoint, total
+              specialization into {STUDENT, STAFF, SECURITY, ADMIN}.
+
+Attributes:
+  * email (PK)                  : TEXT PRIMARY KEY
+                                  Normalized lowercase; validated with '@' + domain regex.
+  * usn (AK - Unique)           : TEXT UNIQUE NOT NULL
+                                  Uppercase USN/SRN/Employee ID
+                                  (e.g., 1RV21CS042, FAC-PHY-402, ADMIN).
+  * name                        : TEXT NOT NULL
+                                  Display / full name (min 2 chars on registration).
+  * role                        : TEXT NOT NULL
+                                  Allowed: 'student', 'staff', 'security', 'admin'.
+  * department                  : TEXT (nullable)
+                                  Academic department or office.
+  * phone                       : TEXT (nullable)
+                                  Contact number (optional in registration form).
+  * password_hash               : TEXT NOT NULL
+                                  Salted SHA-256 hex digest.
+  * salt                        : TEXT NOT NULL
+                                  16-byte random hex salt.
+  * avatar_initials [Derived]   : TEXT (stored derived cache)
+                                  Derived from first letters of up to 2 words of `name`.
+  * items_reported_count [Derived]  : INTEGER DEFAULT 0 (stored derived counter)
+                                      +1 on create_item(), MAX(0, count - 1) on delete_item().
+  * items_recovered_count [Derived] : INTEGER DEFAULT 0 (stored derived counter)
+                                      +1 for claimant when a CLAIM is 'approved'.
+  * sustainability_points [Derived] : INTEGER DEFAULT 50 (stored derived score)
+                                      Starts at 50; +20 per report, +50 per approved claim.
+  * created_at                  : TEXT NOT NULL
+                                  ISO-8601 timestamp.
+
+
+--------------------------------------------------------------------------------
+1.2 ENTITY: ITEM
+--------------------------------------------------------------------------------
+Entity Type : Strong Entity (independent surrogate primary key: id, e.g., itm-001)
+
+Attributes:
+  * id (PK)                     : TEXT PRIMARY KEY
+                                  Format: itm-<timestamp_mod>.
+  * type                        : TEXT NOT NULL
+                                  Allowed: 'lost', 'found'.
+  * title                       : TEXT NOT NULL
+                                  Item title / name.
+  * category                    : TEXT NOT NULL
+                                  Matches CATEGORIES list in mockData.js.
+  * description                 : TEXT NOT NULL
+                                  Identifying features, marks, contents.
+  * location                    : TEXT NOT NULL
+                                  Campus zone (from CAMPUS_LOCATIONS).
+  * location_detail             : TEXT (nullable)
+                                  Specific room, bench, or spot.
+  * date_occurred               : TEXT NOT NULL
+                                  Date string (YYYY-MM-DD).
+  * time_occurred               : TEXT (nullable)
+                                  Time string (HH:MM).
+  * custody_location            : TEXT (nullable)
+                                  Populated for 'found' items (from CUSTODY_LOCATIONS).
+  * image_url                   : TEXT (nullable)
+                                  Preset URL or client-encoded Base64 Data URL.
+  * contact_name                : TEXT NOT NULL
+                                  Editable contact snapshot on report.
+  * contact_email (Logical FK)  : TEXT NOT NULL -> USER.email
+                                  Not enforced by SQL FOREIGN KEY.
+  * contact_phone               : TEXT (nullable)
+                                  Contact phone number.
+  * contact_usn (Logical FK)    : TEXT (nullable) -> USER.usn
+                                  Not enforced by SQL FOREIGN KEY.
+  * is_phone_private            : INTEGER DEFAULT 0
+                                  Boolean flag (0 = visible, 1 = hidden in UI).
+  * reward                      : TEXT (nullable)
+                                  Populated for 'lost' items only.
+  * secret_verification_hint    : TEXT (nullable)
+                                  Ownership challenge question ('found' items only).
+  * status                      : TEXT NOT NULL DEFAULT 'active'
+                                  Allowed: 'active', 'claimed', 'returned', 'cancelled'.
+  * reported_by_email (Logical FK) : TEXT (nullable) -> USER.email
+                                     Session user's email (no SQL FOREIGN KEY).
+  * reported_by_name            : TEXT (nullable)
+                                  Denormalized from USER.name.
+  * reported_by_role            : TEXT (nullable)
+                                  Denormalized from USER.role.
+  * created_at                  : TEXT NOT NULL
+                                  ISO-8601 timestamp.
+  * returned_at                 : TEXT (nullable)
+                                  Set when status transitions to 'returned'.
+  * estimated_value_inr [Derived] : REAL DEFAULT 850.0 (stored derived value)
+                                    Derived at creation from category via val_map in database.py.
+  * kg_co2_saved [Derived]      : REAL DEFAULT 6.5 (stored derived value)
+                                  Derived at creation from category via val_map in database.py.
+  * match_score [Derived, Runtime]   : Computed only in API/JS (integer 35-98)
+                                       Returned dynamically by get_matches_for_item().
+  * match_reasons [Derived + Multi-valued, Runtime] : List of strings
+                                       Computed dynamically by get_matches_for_item().
+
+
+--------------------------------------------------------------------------------
+1.3 ENTITY: CLAIM
+--------------------------------------------------------------------------------
+Entity Type :
+  - Relational schema : Strong Entity (has its own surrogate PK `id`, e.g., clm-001).
+  - Conceptual ER     : Existence-Dependent / Weak-like Entity with respect to ITEM,
+                        because `item_id` is NOT NULL and declared:
+                        FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE.
+
+Attributes:
+  * id (PK)                     : TEXT PRIMARY KEY
+                                  Format: clm-<timestamp_mod>.
+  * item_id (FK)                : TEXT NOT NULL -> ITEM.id
+                                  Enforced SQL FK with ON DELETE CASCADE.
+  * claimant_name               : TEXT NOT NULL
+                                  Claimant full name.
+  * claimant_email (Logical FK) : TEXT NOT NULL -> USER.email
+                                  Not enforced by SQL FOREIGN KEY.
+  * claimant_phone              : TEXT (nullable)
+                                  Claimant phone number.
+  * claimant_usn (Logical FK)   : TEXT NOT NULL -> USER.usn
+                                  Defaults to '1RV21CS042' in create_claim() if omitted.
+  * claimant_role               : TEXT DEFAULT 'student'
+                                  Role snapshot at claim submission.
+  * proof_details               : TEXT NOT NULL
+                                  Ownership description / proof text.
+  * verification_answer         : TEXT (nullable)
+                                  Answer to ITEM.secret_verification_hint.
+  * proof_image_url             : TEXT (nullable)
+                                  Uploaded Base64 Data URL (stored, not displayed in UI).
+  * status                      : TEXT NOT NULL DEFAULT 'pending'
+                                  Allowed: 'pending', 'approved', 'rejected'.
+  * created_at                  : TEXT NOT NULL
+                                  Submission timestamp.
+  * reviewed_at                 : TEXT (nullable)
+                                  Resolution timestamp.
+  * reviewer_email (Logical FK) : TEXT (nullable) -> USER.email
+                                  Reviewer's email (set in PUT /api/claims/<id>/resolve).
+  * reviewer_notes              : TEXT (nullable)
+                                  Approval or rejection notes.
+
+
+--------------------------------------------------------------------------------
+1.4 ENTITY: ACTIVITY_LOG
+--------------------------------------------------------------------------------
+Entity Type : Strong Entity (independent AUTOINCREMENT PK `id`; rows remain in
+              activity_log even after the referenced ITEM is deleted).
+
+Attributes:
+  * id (PK)                     : INTEGER PRIMARY KEY AUTOINCREMENT
+                                  Surrogate integer ID.
+  * item_id (Logical FK)        : TEXT (nullable) -> ITEM.id
+                                  No SQL FOREIGN KEY so 'deleted' logs survive item deletion.
+  * action_type                 : TEXT NOT NULL
+                                  Values: 'registered', 'deleted', 'returned', 'active',
+                                  'claimed', 'cancelled', 'claim_submitted', 'claim_rejected'.
+  * description                 : TEXT NOT NULL
+                                  Human-readable event summary.
+  * performed_by                : TEXT NOT NULL
+                                  Stores actor's name or email string (unconstrained).
+  * created_at                  : TEXT NOT NULL
+                                  ISO-8601 timestamp.
+
+
+================================================================================
+2. RELATIONSHIPS
+================================================================================
+
+SUMMARY TABLE
+--------------------------------------------------------------------------------
+Verb Phrase          | Connected Entities          | Card. | Participation             | Relationship Attributes
+---------------------|-----------------------------|-------|---------------------------|--------------------------------------
+REPORTS              | USER -- ITEM                | 1 : N | USER: Partial             | reported_by_role, contact_* snapshot,
+                     |                             |       | ITEM: Partial*            | created_at
+TARGETS (HAS_CLAIM)  | ITEM -- CLAIM               | 1 : N | ITEM: Partial             | (Identification & ON DELETE CASCADE
+                     |                             |       | CLAIM: Total              |  via item_id)
+SUBMITS              | USER -- CLAIM               | 1 : N | USER: Partial             | claimant_role, created_at
+                     |                             |       | CLAIM: Partial*           |
+REVIEWS              | USER -- CLAIM               | 1 : N | USER: Partial             | status, reviewed_at, reviewer_notes
+                     |                             |       | CLAIM: Partial            |
+MODERATES            | ADMIN/SECURITY -- ITEM      | 1 : N | USER(Admin/Sec): Partial  | status, returned_at, reviewer
+                     |                             |       | ITEM: Partial             | (recorded in ACTIVITY_LOG)
+LOGS (GENERATES)     | ITEM -- ACTIVITY_LOG        | 1 : N | ITEM: Partial             | action_type, description,
+                     |                             |       | ACTIVITY_LOG: Partial     | performed_by, created_at
+MATCHES_WITH         | ITEM(lost) -- ITEM(found)   | M : N | ITEM: Partial (both)      | match_score (derived),
+(Recursive/Derived)  |                             |       |                           | match_reasons (derived, multi-valued)
+--------------------------------------------------------------------------------
+*Note on Participation for ITEM in REPORTS and CLAIM in SUBMITS:
+ Conceptually these should be Total participation (an ITEM must be reported by a
+ USER; a CLAIM must be submitted by a USER). However, because the SQLite schema
+ omits FOREIGN KEY constraints to `users` and seed data contains items/claims
+ for rohan.gupta@rvce.edu.in and pooja.iyer@rvce.edu.in without rows in `users`,
+ participation is technically Partial in the current database.
+
+
+DETAILED RELATIONSHIP DESCRIPTIONS
+--------------------------------------------------------------------------------
+1. USER REPORTS ITEM (1:N)
+   - One USER can report zero or many ITEMs; each ITEM is reported by one USER
+     (linked logically via reported_by_email, contact_email, or contact_usn).
+   - Participation: USER = Partial (e.g., Admin has items_reported_count = 0);
+     ITEM = Conceptual Total / Implemented Partial.
+   - Relationship Attributes: created_at, reported_by_role, plus contact snapshot
+     (contact_name, contact_email, contact_phone, is_phone_private).
+
+2. ITEM TARGETS / RECEIVES CLAIM (1:N)
+   - One ITEM (typically type = 'found') can receive zero or many CLAIMs; each
+     CLAIM targets exactly one ITEM (claims.item_id NOT NULL).
+   - Participation: ITEM = Partial (lost items and unclaimed found items have 0
+     claims); CLAIM = Total (enforced via NOT NULL + ON DELETE CASCADE).
+
+3. USER SUBMITS CLAIM (1:N)
+   - One USER can submit zero or many CLAIMs; each CLAIM is submitted by one
+     claimant (claimant_email, claimant_usn).
+   - Participation: USER = Partial; CLAIM = Conceptual Total / Implemented Partial.
+   - Relationship Attributes: claimant_role, created_at.
+
+4. USER REVIEWS CLAIM (1:N)
+   - One reviewer USER (security/staff/finder in the UI) reviews zero or many
+     CLAIMs; each CLAIM is reviewed by at most one reviewer (reviewer_email).
+   - Participation: USER = Partial; CLAIM = Partial (pending claims have
+     reviewer_email = NULL and reviewed_at = NULL).
+   - Relationship Attributes: status ('approved' | 'rejected'), reviewed_at,
+     reviewer_notes.
+
+5. ADMIN / SECURITY MODERATES ITEM (1:N)
+   - Privileged USERs ('admin' or 'security', plus 'staff' in delete_item and
+     openDetailModal) can mark ITEMs as 'returned' or 'active'
+     (PUT /api/items/<id>/status) or permanently delete spam/invalid ITEMs
+     (DELETE /api/items/<id>).
+   - Participation: Partial on both sides.
+   - Relationship Attributes: status, returned_at, reviewer (also logged in
+     ACTIVITY_LOG).
+
+6. ITEM LOGS ACTIVITY_LOG (1:N)
+   - Lifecycle events on an ITEM (registered, claim_submitted, claim_rejected,
+     returned, active, deleted) append rows to ACTIVITY_LOG.
+   - Participation: ITEM = Partial; ACTIVITY_LOG = Partial (item_id is nullable
+     and intentionally persists after ITEM deletion).
+   - Relationship Attributes: action_type, description, performed_by, created_at.
+
+7. ITEM MATCHES_WITH ITEM (M:N, Recursive & Derived)
+   - A 'lost' ITEM dynamically matches up to 5 'found' ITEMs (and vice versa) via
+     get_matches_for_item() / calculateLocalMatches().
+   - Participation: Partial on both sides (excludes status = 'returned'; requires
+     match_score >= 35).
+   - Relationship Attributes: match_score (derived), match_reasons (derived,
+     multi-valued).
+
+
+================================================================================
+3. IMPLIED ENTITIES, UI-ONLY FIELDS & VALIDATION/SCHEMA GAPS
+================================================================================
+
+A. Implied Lookup / Reference Entities (Hardcoded in JS/Python, Not DB Tables)
+--------------------------------------------------------------------------------
+1. CATEGORY (window.CATEGORIES in mockData.js; val_map in database.py)
+   - Implied Attributes: name (PK), icon, color, co2, avgValINR
+   - Current DB Storage: Raw string in items.category + copied values in
+     items.estimated_value_inr and items.kg_co2_saved.
+   - Note: Valuations differ between mockData.js and database.py val_map
+     (e.g., Calculators: 1800 in JS vs 1500.0 in Python; Mobile Phones &
+     Earbuds: 5500 / 25.0 in JS vs 6500.0 / 35.0 in Python).
+
+2. CAMPUS_LOCATION (window.CAMPUS_LOCATIONS in mockData.js)
+   - Implied Attributes: location_name (PK), item_count (derived in get_stats()
+     as hotspots).
+   - Current DB Storage: Raw string in items.location.
+
+3. CUSTODY_LOCATION (window.CUSTODY_LOCATIONS in mockData.js)
+   - Implied Attributes: desk_name (PK).
+   - Current DB Storage: Raw string in items.custody_location.
+
+4. IMAGE_PRESET (window.IMAGE_PRESETS in mockData.js)
+   - Implied Attributes: name, category, url.
+   - Current Usage: Populates preset buttons in #modal-report to set image_url.
+
+5. SESSION (Client-side localStorage only: campusfind_user_v2)
+   - Implied Attributes: currentUser, isGuest.
+   - Current Storage: Browser localStorage only; no backend sessions/tokens table.
+
+
+B. UI-Only / Unpersisted Fields & Missing UI Wiring
+--------------------------------------------------------------------------------
+* USER.roleLabel & USER.isGuest:
+  Used in mockData.js and api.js (logout() guest object / register fallback),
+  never stored in SQLite `users`.
+* File Upload Inputs (form-item-file, claim-proof-file in index.html):
+  Read client-side via FileReader.readAsDataURL() and stored directly as Base64
+  Data URLs inside items.image_url and claims.proof_image_url (no separate
+  MEDIA/ATTACHMENT table or server-side file storage).
+* claims.proof_image_url:
+  Collected in #modal-claim and stored in `claims`, but never rendered in the
+  Claims list (renderClaims) or Review Claim modal (openReviewClaimModal).
+* items.time_occurred & items.contact_usn:
+  No form inputs exist for these in #modal-report. app.js auto-generates
+  time_occurred from the browser clock and copies contact_usn from
+  this.currentUser.usn on submit.
+* Orphan / "Phantom" Users in Seed Data:
+  Seed items/claims reference rohan.gupta@rvce.edu.in (1RV20ME077) and
+  pooja.iyer@rvce.edu.in (1RV22IS055), neither of whom has a row in `users`.
+* Removed UI Metrics vs. Active DB Columns:
+  Personal points/CO2 UI elements (user-points, menu-user-points,
+  highlight-money-saved, highlight-co2-prevented, highlight-ewaste-diverted)
+  were removed from index.html, while users.sustainability_points,
+  items.estimated_value_inr, items.kg_co2_saved, and get_stats() calculations
+  remain active in database.py and app.js.
+* campusfind_theme ('light' | 'dark'):
+  Stored only in browser localStorage, not persisted on USER.
+
+
+C. Validation & Authorization Divergences (Frontend vs. Backend)
+--------------------------------------------------------------------------------
+* USN Regex Mismatch:
+  - Frontend (app.js): /^(?=.*[A-Z])(?=.*\d)[A-Z0-9]{7,15}$/
+    (7-15 chars, requires >=1 letter and >=1 digit, no hyphens).
+  - Backend (database.py): ^(?=.*[A-Z])[A-Z0-9-]{4,20}$ plus 'ADMIN' and
+    'CAMPUS-ADMIN' (4-20 chars, hyphens allowed, digits optional).
+* Unvalidated Claim Form Inputs:
+  #modal-claim (claim-claimant-usn, claim-claimant-email, claim-claimant-phone)
+  relies only on HTML5 required/type="email" and skips validateUSNField /
+  validateEmailField and backend format validation in create_claim().
+* Phone Validation:
+  Neither frontend nor backend validates phone format; handleRegisterFormSubmit()
+  substitutes "+91 98451 00000" if omitted.
+* Role-Check Inconsistency:
+  - isAdmin() in app.js checks: role === 'admin' || role === 'security'
+  - openDetailModal() in app.js checks: role === 'security' || role === 'staff'
+  - delete_item() in database.py checks: role in ('security', 'staff', 'admin')
+* Missing Server-Side Auth Enforcement:
+  server.py does not enforce session tokens/JWTs on POST /api/items,
+  POST /api/claims, PUT /api/items/<id>/status, PUT /api/claims/<id>/resolve,
+  or POST /api/reset. Only DELETE /api/items/<id> checks user_email/user_usn
+  supplied in the request body.

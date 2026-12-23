@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Backpacks and Bottles">
+  <rect width="320" height="180" fill="#ecfdf5"/>
+  <path d="M126 52c0-14 32-14 32 0" fill="none" stroke="#065f46" stroke-width="6" stroke-linecap="round"/>
+  <rect x="102" y="52" width="80" height="94" rx="22" fill="#059669"/>
+  <rect x="116" y="92" width="52" height="40" rx="10" fill="#34d399"/>
+  <rect x="128" y="102" width="28" height="6" rx="3" fill="#065f46"/>
+  <rect x="204" y="64" width="32" height="82" rx="10" fill="#0ea5e9"/>
+  <rect x="212" y="50" width="16" height="14" rx="4" fill="#0369a1"/>
+</svg>

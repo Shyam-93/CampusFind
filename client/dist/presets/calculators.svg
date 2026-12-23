@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Calculators">
+  <rect width="320" height="180" fill="#eef4f0"/>
+  <rect x="116" y="24" width="88" height="132" rx="12" fill="#1d523e"/>
+  <rect x="128" y="38" width="64" height="28" rx="4" fill="#d9ece0"/>
+  <text x="186" y="57" text-anchor="end" font-family="monospace" font-size="14" font-weight="700" fill="#18201b">fx-991</text>
+  <g fill="#f7f6f2">
+    <rect x="128" y="78" width="14" height="12" rx="3"/><rect x="146" y="78" width="14" height="12" rx="3"/><rect x="164" y="78" width="14" height="12" rx="3"/><rect x="182" y="78" width="10" height="12" rx="3" fill="#eab308"/>
+    <rect x="128" y="96" width="14" height="12" rx="3"/><rect x="146" y="96" width="14" height="12" rx="3"/><rect x="164" y="96" width="14" height="12" rx="3"/><rect x="182" y="96" width="10" height="12" rx="3" fill="#eab308"/>
+    <rect x="128" y="114" width="14" height="12" rx="3"/><rect x="146" y="114" width="14" height="12" rx="3"/><rect x="164" y="114" width="14" height="12" rx="3"/><rect x="182" y="114" width="10" height="30" rx="3" fill="#34d399"/>
+    <rect x="128" y="132" width="32" height="12" rx="3"/><rect x="164" y="132" width="14" height="12" rx="3"/>
+  </g>
+</svg>

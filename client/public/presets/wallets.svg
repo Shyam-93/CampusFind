@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Wallets and Metro Passes">
+  <rect width="320" height="180" fill="#fff7ed"/>
+  <rect x="84" y="44" width="152" height="94" rx="14" fill="#9a3412"/>
+  <rect x="84" y="44" width="152" height="22" rx="10" fill="#7c2d12"/>
+  <rect x="176" y="78" width="66" height="32" rx="8" fill="#c2410c" stroke="#fdba74" stroke-width="2"/>
+  <circle cx="194" cy="94" r="6" fill="#fed7aa"/>
+</svg>
