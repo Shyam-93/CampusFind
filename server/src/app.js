@@ -16,14 +16,15 @@ const app = express();
 // Allow single origin or comma-separated origins from environment variable.
 const allowedOrigins = (process.env.CLIENT_ORIGIN || '')
   .split(',')
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use(
   cors({
     origin: (origin, callback) => {
+      const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : '';
       // Allow non-browser tools (curl, Postman) that send no Origin header.
-      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(normalizedOrigin)) {
         return callback(null, true);
       }
       return callback(new Error(`CORS policy blocked origin: ${origin}`));
@@ -41,12 +42,14 @@ app.get('/api/health', async (_req, res) => {
   try {
     const dbOk = await checkDatabaseHealth();
     return res.status(dbOk ? 200 : 503).json({
+      ok: dbOk,
       status: dbOk ? 'ok' : 'degraded',
       database: dbOk ? 'connected' : 'unreachable',
       timestamp: new Date().toISOString(),
     });
   } catch (err) {
     return res.status(503).json({
+      ok: false,
       status: 'error',
       database: 'unreachable',
       error: process.env.NODE_ENV === 'production' ? 'Database check failed.' : err.message,

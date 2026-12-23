@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api/client';
+import { api, resolveAssetUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { ITEM_CATEGORIES, getCategoryPresetImage } from '../constants';
 
@@ -239,10 +239,11 @@ export default function FeedPage() {
           {items.map((item) => {
             const ownerOrStaff = canManageItem(item);
             const presetImage = getCategoryPresetImage(item.category);
+            const displayImage = resolveAssetUrl(item.image_url) || presetImage;
             return (
               <article key={item.id} className="card item-card">
                 <img
-                  src={item.image_url || presetImage}
+                  src={displayImage}
                   alt={item.title}
                   className="item-image"
                   loading="lazy"

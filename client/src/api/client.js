@@ -1,4 +1,14 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const RAW_API_URL = (
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_API_BASE_URL ||
+  'http://localhost:4000'
+).replace(/\/+$/, '');
+
+const API_ORIGIN = RAW_API_URL.endsWith('/api')
+  ? RAW_API_URL.slice(0, -4)
+  : RAW_API_URL;
+
+const API_BASE_URL = `${API_ORIGIN}/api`;
 const TOKEN_STORAGE_KEY = 'campusfind_token';
 
 export function getStoredToken() {
@@ -14,14 +24,24 @@ export function setStoredToken(token) {
 }
 
 /**
- * Lightweight fetch wrapper that prepends VITE_API_BASE_URL,
+ * Resolves relative `/uploads/...` paths against the backend API origin
+ * so uploaded images load properly in both local dev and Vercel production.
+ */
+export function resolveAssetUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/uploads/')) {
+    return `${API_ORIGIN}${trimmed}`;
+  }
+  return trimmed;
+}
+
+/**
+ * Lightweight fetch wrapper that prepends the configured backend API URL,
  * attaches the Bearer JWT token when available, and normalizes API errors.
  */
 export async function apiRequest(path, options = {}) {
-  if (!API_BASE_URL) {
-    throw new Error('VITE_API_BASE_URL is not configured. Check client/.env.');
-  }
-
   const token = getStoredToken();
   const headers = {
     'Content-Type': 'application/json',

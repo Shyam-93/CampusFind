@@ -3,7 +3,7 @@ import { applyBaseTransform } from './transforms.js';
 
 const activityLogSchema = new mongoose.Schema(
   {
-    // Preserves legacy SQLite numeric primary key for idempotent imports.
+    // Preserves imported legacy numeric primary key for idempotent migrations.
     legacy_id: {
       type: Number,
       default: undefined,

@@ -170,7 +170,7 @@ const itemSchema = new mongoose.Schema(
   }
 );
 
-// Mirror MySQL indexes plus common catalog filter/sort paths.
+// Indexes for common catalog filter and sort paths.
 itemSchema.index({ status: 1, type: 1 });
 itemSchema.index({ reported_by_email: 1 });
 itemSchema.index({ category: 1, created_at: -1 });

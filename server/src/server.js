@@ -19,8 +19,8 @@ async function start() {
   const { host, name } = mongoose.connection;
   console.log(`[DB] MongoDB connected: ${host}/${name}`);
 
-  const server = app.listen(PORT, () => {
-    console.log(`[Server] CampusFind API running on http://localhost:${PORT}`);
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    console.log(`[Server] CampusFind API listening on http://0.0.0.0:${PORT}`);
   });
 
   const shutdown = async (signal) => {

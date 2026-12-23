@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { api, resolveAssetUrl } from '../api/client';
 import { formatDateTime, getCategoryPresetImage } from '../constants';
 
 export default function AdminPage() {
@@ -255,12 +255,13 @@ export default function AdminPage() {
               <tbody>
                 {items.map((item) => {
                   const presetImage = getCategoryPresetImage(item.category);
+                  const displayImage = resolveAssetUrl(item.image_url) || presetImage;
                   return (
                     <tr key={item.id}>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                           <img
-                            src={item.image_url || presetImage}
+                            src={displayImage}
                             alt={item.title}
                             style={{
                               width: 56,

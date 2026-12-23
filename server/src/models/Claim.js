@@ -108,7 +108,7 @@ const claimSchema = new mongoose.Schema(
   }
 );
 
-// Mirror MySQL indexes plus user claim history, review queue, and duplicate check paths.
+// Indexes for item status, user claim history, review queue, and duplicate checks.
 claimSchema.index({ item_id: 1, status: 1 });
 claimSchema.index({ claimant_email: 1, created_at: -1 });
 claimSchema.index({ status: 1, created_at: -1 });
